@@ -9,6 +9,22 @@ Las entradas se clasifican rigurosamente según su estado de despliegue:
 
 ---
 
+## [PED-06B-CLOSURE] — 2026-11-27
+### [CIERRE FORMAL `PED-06B` EN `ginga-capoeira-staging` + CORRECCIONES WEB/FIRESTORE/COPILOTO + REGISTRO `PED-07` · `0` PRODUCCIÓN · `0` OPENAI PAGADO]
+- **Correcciones de Integración Staging Web, Reglas y Caché:**
+  - Activado `enableRemotePlannerV2` en [ginga_environment.dart](file:///Users/jumper/ginga_app/lib/core/config/ginga_environment.dart) e inyección por defecto de `FirebaseFunctionsPlannerV2Client` y `FirebaseFunctionsPlannerCopilotClient` en [instructor_pizarra_screen.dart](file:///Users/jumper/ginga_app/lib/features/instructor/instructor_pizarra_screen.dart), con transporte Web `onCall` autenticado en [planner_v2_engine_client.dart](file:///Users/jumper/ginga_app/lib/features/instructor/planificador/services/planner_v2_engine_client.dart) y [planner_copilot_client.dart](file:///Users/jumper/ginga_app/lib/features/instructor/planificador/services/planner_copilot_client.dart) ([staging_planner_wiring_test.dart](file:///Users/jumper/ginga_app/test/staging_planner_wiring_test.dart) y [ginga_environment_test.dart](file:///Users/jumper/ginga_app/test/ginga_environment_test.dart)).
+  - Separado `allow read` en `allow get` (`resource == null || ...` para permitir `tx.get` inicial sobre documentos nuevos) y `allow list` estricto en [firestore.rules](file:///Users/jumper/ginga_app/firestore.rules), cubierto por regresión `08` en [test_curriculum_firestore_rules.js](file:///Users/jumper/ginga_app/scripts/test_curriculum_firestore_rules.js).
+  - Alineado `computeDraftVersion` en [copilot_operation_applier.dart](file:///Users/jumper/ginga_app/lib/features/instructor/planificador/services/copilot_operation_applier.dart) a SHA-256 (16 hex) idéntico a `computeDraftVersionHash` en Node.js; añadidas cabeceras `Cache-Control: no-cache, must-revalidate` para `/flutter_bootstrap.js` y `/main.dart.js` en [firebase.json](file:///Users/jumper/ginga_app/firebase.json) y utilidad [set_staging_teacher_password.js](file:///Users/jumper/ginga_app/scripts/set_staging_teacher_password.js).
+- **Verificación Integral y Limpieza QA (`https://ginga-capoeira-staging.web.app`):**
+  - *Determinista:* `flutter analyze` (`0` errores), `flutter test` (**`99/99 PASS`**), Emulator Firestore Java 21 (`9/9` feedback + `8/8` curriculares + `6/6` importador + `12/12` PED-05 + `12/12` PED-06A + `6/6` PED-06B) y llamada directa a `copilotoPedagogicoV1` (`HTTP 200` simulado).
+  - *Manual (computadora y tablet con `prof_staging`):* Creación rápida, generación simulada, Copiloto IA + aplicación de cambios, guardado/reapertura, ejecución en vivo con temporizador, recuperación tras recarga, cierre, historial y continuidad pedagógica.
+  - *Autónoma en navegador (`qa_ui_staging`, eliminada tras verificación):* **PASS** en Creación avanzada adultos (`Adultos M/J 19:30`), 6ª corda (`Corda Laranja e Amarelo`) + movimientos FIU (`Ponteira pulada`, `Açoite`), recursos de Pizarra (`idea_staging_01`, sin incremento de uso), generación simulada con 3 orígenes en Firestore, edición manual persistente tras recarga y responsive en `1440x900`, `1024x768` y `768x1024`. Documentada la pérdida de configuración no guardada del formulario avanzado al regresar al Hub, cambiar pestaña o recargar navegador (`7b`/`7c`).
+  - Eliminados exclusivamente la cuenta temporal `qa_ui_staging@ginga.test` y sus datos de prueba, conservando intactos `prof_staging@ginga.test`, sus clases e historial, y staging operativo.
+- **Decisión de Producto y Roadmap Siguiente ([DECISIONS.md](file:///Users/jumper/ginga_app/DECISIONS.md#L353-L386)):**
+  - Registrada la nueva fase **`PED-07` — Simplificación de la experiencia pedagógica** (< 30s de interacción habitual, generación contextual con instrucciones opcionales, escritura libre manual/IA, avanzada como opción secundaria y corrección de pérdida de borradores sin guardar) y orden oficial: `PED-06B` (cerrado) -> `PED-06R` -> `PED-07` -> Validación de IA real en staging -> `PED-06C`.
+
+---
+
 ## [PED-06B-LIVE] — 2026-11-27
 ### [STAGING PROVISIONADO Y VERIFICADO REMOTAMENTE EN `ginga-capoeira-staging` (`https://ginga-capoeira-staging.web.app`) · `0` PRODUCCIÓN · `0` OPENAI PAGADO]
 - **Infraestructura Aislada y Presupuesto (`capoeirafiuapp@gmail.com`):**

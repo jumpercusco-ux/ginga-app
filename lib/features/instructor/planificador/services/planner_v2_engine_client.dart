@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../../../core/config/ginga_environment.dart';
 import '../models/class_plan_models.dart';
 
 class PlannerV2EngineStatus {
@@ -402,24 +405,160 @@ class HttpLocalPlannerV2Client implements PlannerV2EngineClient {
   }
 }
 
-/// Cliente remoto para la futura Callable Function `generarPlanClaseV2` (`PED-04C2-D`).
-/// En preview aislado no inicializa Firebase por defecto; acepta un `callableInvoker`
-/// inyectable para pruebas deterministas y usará `FirebaseFunctions` cuando se despliegue.
+dynamic deepNormalizeFirebaseJson(dynamic value) {
+  if (value is Map) {
+    final out = <String, dynamic>{};
+    value.forEach((key, val) {
+      out[key.toString()] = deepNormalizeFirebaseJson(val);
+    });
+    return out;
+  }
+  if (value is List) {
+    return value.map(deepNormalizeFirebaseJson).toList();
+  }
+  return value;
+}
+
+Future<Map<String, dynamic>> callFirebaseCallableTransport({
+  required String region,
+  required String functionName,
+  required Map<String, dynamic> payload,
+  required Duration timeout,
+  http.Client? httpClient,
+  String? projectIdOverride,
+  String? idTokenOverride,
+  bool? forceWebHttpOverride,
+}) async {
+  final useWebHttp = forceWebHttpOverride ?? kIsWeb;
+  if (!useWebHttp) {
+    final callable = FirebaseFunctions.instanceFor(region: region)
+        .httpsCallable(functionName, options: HttpsCallableOptions(timeout: timeout));
+    final res = await callable.call<dynamic>(payload);
+    final normalized = deepNormalizeFirebaseJson(res.data);
+    if (normalized is Map<String, dynamic>) {
+      return normalized;
+    }
+    throw const PlannerV2EngineException(
+      code: 'INVALID_RESPONSE',
+      userMessage:
+          'La función remota devolvió una respuesta inesperada. Tu formulario sigue intacto.',
+      retryable: true,
+    );
+  }
+
+  final projectId = projectIdOverride ?? GingaEnvironment.activeProjectId;
+  final Uri endpoint;
+  if (GingaEnvironment.useEmulator && projectIdOverride == null) {
+    endpoint = Uri.parse(
+      'http://${GingaEnvironment.emulatorHost}:5001/$projectId/$region/$functionName',
+    );
+  } else {
+    endpoint = Uri.parse(
+      'https://$region-$projectId.cloudfunctions.net/$functionName',
+    );
+  }
+
+  final idToken = idTokenOverride ??
+      await FirebaseAuth.instance.currentUser?.getIdToken();
+  if (idToken == null || idToken.trim().isEmpty) {
+    throw const PlannerV2EngineException(
+      code: 'UNAUTHENTICATED',
+      userMessage:
+          'Debes iniciar sesión como instructor autorizado antes de usar la generación remota.',
+      retryable: false,
+    );
+  }
+
+  final client = httpClient ?? http.Client();
+  final shouldClose = httpClient == null;
+  try {
+    final resp = await client
+        .post(
+          endpoint,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $idToken',
+          },
+          body: jsonEncode({'data': payload}),
+        )
+        .timeout(timeout);
+
+    Map<String, dynamic> decoded = const {};
+    if (resp.body.trim().isNotEmpty) {
+      final rawDecoded = jsonDecode(resp.body);
+      final normalized = deepNormalizeFirebaseJson(rawDecoded);
+      if (normalized is Map<String, dynamic>) {
+        decoded = normalized;
+      }
+    }
+
+    if (resp.statusCode >= 200 &&
+        resp.statusCode < 300 &&
+        decoded['result'] is Map<String, dynamic>) {
+      return decoded['result'] as Map<String, dynamic>;
+    }
+
+    final errObj = decoded['error'] is Map<String, dynamic>
+        ? decoded['error'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final detailsMap = errObj['details'] is Map<String, dynamic>
+        ? errObj['details'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final statusStr =
+        errObj['status']?.toString().toLowerCase() ?? 'http_${resp.statusCode}';
+    final plannerCode = detailsMap['planner_code']?.toString() ??
+        FirebaseFunctionsPlannerV2Client._mapFunctionsCode(statusStr);
+    throw PlannerV2EngineException(
+      code: plannerCode,
+      userMessage: PlannerV2ResponseAdapter.friendlyMessageForCode(
+        plannerCode,
+        fallback: errObj['message']?.toString(),
+      ),
+      retryable: detailsMap['retryable'] == true ||
+          resp.statusCode >= 500 ||
+          statusStr == 'unavailable' ||
+          statusStr == 'deadline-exceeded',
+    );
+  } on PlannerV2EngineException {
+    rethrow;
+  } on TimeoutException {
+    throw const PlannerV2EngineException(
+      code: 'PROVIDER_TIMEOUT',
+      userMessage:
+          'Tiempo de espera agotado al conectar con el servidor remoto. Tu formulario sigue intacto.',
+      retryable: true,
+    );
+  } finally {
+    if (shouldClose) client.close();
+  }
+}
+
+/// Cliente remoto para la Callable Function `generarPlanClaseV2` (`PED-04C2-D` / `PED-06B`).
 class FirebaseFunctionsPlannerV2Client implements PlannerV2EngineClient {
   final String region;
   final String functionName;
   final Future<Map<String, dynamic>> Function(Map<String, dynamic> payload)?
       _callableInvoker;
+  final http.Client? _httpClient;
 
   FirebaseFunctionsPlannerV2Client({
     this.region = 'us-central1',
     this.functionName = 'generarPlanClaseV2',
     Future<Map<String, dynamic>> Function(Map<String, dynamic> payload)?
         callableInvoker,
-  }) : _callableInvoker = callableInvoker;
+    http.Client? httpClient,
+  })  : _callableInvoker = callableInvoker,
+        _httpClient = httpClient;
 
   @override
-  Future<PlannerV2EngineStatus?> fetchHealthStatus() async => null;
+  Future<PlannerV2EngineStatus?> fetchHealthStatus() async =>
+      const PlannerV2EngineStatus(
+        mode: 'simulated_cloud_staging',
+        realProviderEnabled: false,
+        copilotRealProviderEnabled: false,
+        credentialsPresent: false,
+        primaryModel: 'simulated-planner-v2',
+      );
 
   @override
   Future<PlannerV2GenerationResult?> fetchLastCompletedPlan() async => null;
@@ -440,21 +579,16 @@ class FirebaseFunctionsPlannerV2Client implements PlannerV2EngineClient {
       final Map<String, dynamic> rawMap;
       final invoker = _callableInvoker;
       if (invoker != null) {
-        rawMap = await invoker(payload);
+        final raw = await invoker(payload);
+        rawMap = deepNormalizeFirebaseJson(raw) as Map<String, dynamic>;
       } else {
-        final callable = FirebaseFunctions.instanceFor(region: region)
-            .httpsCallable(functionName);
-        final res = await callable.call<dynamic>(payload);
-        if (res.data is Map) {
-          rawMap = Map<String, dynamic>.from(res.data as Map);
-        } else {
-          throw const PlannerV2EngineException(
-            code: 'INVALID_RESPONSE',
-            userMessage:
-                'La función remota devolvió una respuesta inesperada. Tu formulario sigue intacto.',
-            retryable: true,
-          );
-        }
+        rawMap = await callFirebaseCallableTransport(
+          region: region,
+          functionName: functionName,
+          payload: payload,
+          timeout: const Duration(seconds: 180),
+          httpClient: _httpClient,
+        );
       }
       return PlannerV2ResponseAdapter.fromJsonResponse(rawMap, request);
     } on PlannerV2EngineException {

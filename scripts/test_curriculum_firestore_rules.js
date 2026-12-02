@@ -200,6 +200,56 @@ async function runCurriculumRulesSuite() {
     );
   });
 
+  await testRule('08_profesor_no_admin_puede_consultar_plan_inexistente_y_sigue_aislado', async () => {
+    // Simula el primer tx.get(docRef) de runTransaction antes de crear un plan o registrar sesión
+    const rMissingPlan = await makeRequest(
+      'GET',
+      `${base}/instructor_planes_clase/plan_nuevo_inexistente_01`,
+      null,
+      tokenProf
+    );
+    assert.strictEqual(
+      rMissingPlan.status,
+      404,
+      `GET sobre plan inexistente debe devolver 404 (permitido) y no 403, recibido ${rMissingPlan.status}`
+    );
+
+    const rMissingSession = await makeRequest(
+      'GET',
+      `${base}/instructor_sesiones_impartidas/ses_nueva_inexistente_01`,
+      null,
+      tokenProf
+    );
+    assert.strictEqual(
+      rMissingSession.status,
+      404,
+      `GET sobre sesión impartida inexistente debe devolver 404 y no 403, recibido ${rMissingSession.status}`
+    );
+
+    // El aislamiento estricto entre profesores sobre documentos existentes se mantiene intacto
+    await makeRequest('PATCH', `${base}/instructor_planes_clase/plan_ajeno_01`, {
+      fields: toFields({
+        instructor_id: 'otro_prof_uid',
+        titulo: 'Plan privado de otro profesor',
+        duracion_total: 60,
+        plan_status: 'draft',
+        revision: 1,
+      }),
+    }, 'owner');
+
+    const rOtherProfPlan = await makeRequest(
+      'GET',
+      `${base}/instructor_planes_clase/plan_ajeno_01`,
+      null,
+      tokenProf
+    );
+    assert.strictEqual(
+      rOtherProfPlan.status,
+      403,
+      `GET sobre plan existente de otro profesor debe ser 403, recibido ${rOtherProfPlan.status}`
+    );
+  });
+
   console.log(`\nRESULTADO REGLAS CURRICULARES: ${passed}/${total} PRUEBAS PASS (100%)\n`);
 }
 

@@ -60,6 +60,7 @@ void main() {
     test('emulator usa demo-ginga-test por defecto y bloquea proyecto productivo', () {
       final opts = GingaEnvironment.resolveFirebaseOptions(envOverride: 'emulator');
       expect(opts.projectId, 'demo-ginga-test');
+      expect(GingaEnvironment.enableRemotePlannerV2, false);
       expect(
         () => GingaEnvironment.resolveFirebaseOptions(
           envOverride: 'emulator',

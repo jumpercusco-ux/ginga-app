@@ -22,6 +22,10 @@ class GingaEnvironment {
     'GINGA_USE_EMULATOR',
     defaultValue: false,
   );
+  static const bool _enablePlannerV2RemoteOverride = bool.fromEnvironment(
+    'GINGA_ENABLE_PLANNER_V2_REMOTE',
+    defaultValue: false,
+  );
   static const String _emulatorHostRaw = String.fromEnvironment(
     'GINGA_EMULATOR_HOST',
     defaultValue: '127.0.0.1',
@@ -72,6 +76,11 @@ class GingaEnvironment {
 
   static bool get useEmulator =>
       currentEnv == GingaEnv.emulator || _useEmulatorFlag;
+
+  static bool get enableRemotePlannerV2 =>
+      isStaging || useEmulator || _enablePlannerV2RemoteOverride;
+
+  static String get activeProjectId => resolveFirebaseOptions().projectId;
 
   static String get emulatorHost =>
       _emulatorHostRaw.trim().isEmpty ? '127.0.0.1' : _emulatorHostRaw.trim();

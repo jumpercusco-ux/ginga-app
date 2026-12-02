@@ -347,3 +347,35 @@ Cada decisión se clasifica estrictamente en uno de tres estados:
 - **Decisión:** Utilizar el identificador **`ginga-capoeira-staging`** (`113866371476`) bajo la cuenta propietaria **`capoeirafiuapp@gmail.com`** (al estar `ginga-staging` ocupado globalmente), vinculando **`My Billing Account` (`017B04-148E04-2AD9B1`)** con alerta mensual `0fb16e7d-4ede-4a0e-a391-fdb9933cc8de` por **`PEN 18`** (moneda nativa de la cuenta, equivalente aproximado a USD 5; umbrales `50%`, `90%`, `100%`) filtrada **exclusivamente a `projects/113866371476`**, sin alterar el presupuesto productivo `PEN 25` (`projects/543186587052`). Reconocer explícitamente que dicha alerta no es un límite duro y se complementa con `maxInstances: 2`, cuotas `_quota_runtime` e IA simulada.
 - **Despliegue Selectivo, IAM Callable y Envoltorio `HttpsError`:** Desplegar únicamente `generarPlanClaseV2`, `copilotoPedagogicoV1` y `onNotificationCreated` en `us-central1` (Node.js 22), otorgar invocador público (`roles/cloudfunctions.invoker` -> `allUsers`) solo sobre esos dos callables para permitir peticiones Firebase SDK mientras `assertAuthorizedActor` valida JWT y Custom Claims en backend, y añadir `invokePlannerCallable` en [functions/index.js](file:///Users/jumper/ginga_app/functions/index.js) para traducir errores tipados en `functions.https.HttpsError` (`PERMISSION_DENIED`, `INVALID_ARGUMENT`, etc.) en lugar de `500 INTERNAL`.
 - **Portabilidad Linux para Futuro `PED-06R`:** Soporte REST Bearer en [seed_staging_synthetic_data.js](file:///Users/jumper/ginga_app/scripts/seed_staging_synthetic_data.js), suite remota portátil [verify_staging_remote.js](file:///Users/jumper/ginga_app/scripts/verify_staging_remote.js) (`5/5 PASS` sobre `https://ginga-capoeira-staging.web.app`) e instrucciones reproducibles en Linux en [PED06B_STAGING_PROVISIONING_PLAN.md](file:///Users/jumper/ginga_app/docs/PED06B_STAGING_PROVISIONING_PLAN.md), sin dependencias exclusivas de macOS y sin guardar secretos/contraseñas en el repositorio.
+
+---
+
+### 35. Correcciones Web Staging, `allow get` Transaccional, Paridad SHA-256 Copiloto y Caché `no-cache` (`PED-06B`) — `[APROBADA]`
+- **Contexto:** Durante la validación real en `https://ginga-capoeira-staging.web.app` se detectaron cuatro incidencias de integración: (a) falta de inyección por defecto de los clientes remotos del Motor V2 y Copiloto en staging, (b) rechazo `PERMISSION_DENIED` en el `tx.get` inicial de `runTransaction` sobre documentos nuevos para docentes no administradores, (c) desajuste entre `computeDraftVersion` (FNV-1a 32 hex en Dart) y `computeDraftVersionHash` (SHA-256 16 hex en Node.js), y (d) caché HTTP de 1 hora en Firebase Hosting sobre `/main.dart.js`.
+- **Decisión:**
+  1. Activar `enableRemotePlannerV2` en [ginga_environment.dart](file:///Users/jumper/ginga_app/lib/core/config/ginga_environment.dart), inyectar `FirebaseFunctionsPlannerV2Client` y `FirebaseFunctionsPlannerCopilotClient` en [instructor_pizarra_screen.dart](file:///Users/jumper/ginga_app/lib/features/instructor/instructor_pizarra_screen.dart), y unificar el transporte HTTP `onCall` Web autenticado en [planner_v2_engine_client.dart](file:///Users/jumper/ginga_app/lib/features/instructor/planificador/services/planner_v2_engine_client.dart) y [planner_copilot_client.dart](file:///Users/jumper/ginga_app/lib/features/instructor/planificador/services/planner_copilot_client.dart).
+  2. Separar `allow read` en `allow get` (`resource == null || ...`) y `allow list` estricto en [firestore.rules](file:///Users/jumper/ginga_app/firestore.rules) para `instructor_ideas`, `instructor_planes_clase`, `instructor_sesiones_activas` e `instructor_sesiones_impartidas`, manteniendo íntegro el aislamiento por `instructor_id`.
+  3. Alinear `computeDraftVersion` en [copilot_operation_applier.dart](file:///Users/jumper/ginga_app/lib/features/instructor/planificador/services/copilot_operation_applier.dart) a SHA-256 (16 hex) compatible con Dart VM y Dart2JS Web.
+  4. Añadir `Cache-Control: no-cache, must-revalidate` en [firebase.json](file:///Users/jumper/ginga_app/firebase.json) para `/flutter_bootstrap.js` y `/main.dart.js`.
+  5. Documentar como incidencias aceptadas al cierre `PED-06B`: pérdida de configuración no guardada del formulario avanzado al regresar al Hub, cambiar pestaña o recargar navegador (`7b`/`7c`), recorte menor en pestaña `"Secuencias y Cronograma"` de Biblioteca FIU y ausencia de `SnackBar` tras auto-navegar del Editor al Hub al guardar manualmente.
+
+---
+
+### 36. Nueva Fase `PED-07` — Simplificación de la Experiencia Pedagógica y Orden Oficial del Roadmap — `[APROBADA]`
+- **Contexto (Decisión de Producto):** Durante las pruebas personales en computadora y tablet sobre staging se constató que el planificador actual exige demasiadas selecciones y configuraciones, trasladando al profesor la complejidad interna del motor cuando el objetivo de GINGA es reducir el tiempo de preparación de cada clase.
+- **Decisión (`PED-07 — Simplificación de la experiencia pedagógica`):**
+  1. Generar automáticamente la próxima clase según calendario, grupo, duración habitual, historial y continuidad.
+  2. Permitir instrucciones libres y opcionales, sin exigir múltiples selecciones.
+  3. Permitir generación automática incluso sin instrucciones adicionales cuando exista contexto suficiente.
+  4. Incorporar un modo de escritura libre de movimientos y actividades organizable manualmente o mediante IA.
+  5. Mantener la planificación avanzada como opción secundaria.
+  6. Conservar íntegros el motor V2, copiloto, Biblioteca FIU, Pizarra, persistencia Firestore y controles de seguridad existentes.
+  7. Resolver la pérdida de formularios sin guardar (`7b`/`7c`) dentro de esta nueva experiencia.
+  8. Prohibido inventar información del grupo, materiales, condiciones del espacio o niveles desconocidos.
+  9. Reducir la interacción habitual del profesor a **menos de 30 segundos**, excluyendo el tiempo de procesamiento de IA.
+- **Orden Oficial de Fases Siguientes:**
+  1. Cierre `PED-06B` (completado).
+  2. **`PED-06R`:** Habilitación y validación de Remote Agents desde GitHub, sin dependencia de Mac local.
+  3. **`PED-07`:** Simplificación de la experiencia pedagógica (preferentemente mediante entorno remoto).
+  4. **Validación de IA real en staging** (acotada y controlada en `ginga-capoeira-staging`).
+  5. **`PED-06C`:** Despliegue controlado a producción (`capoeirafiu-ea8ljo`).

@@ -572,12 +572,16 @@ class FirebaseFunctionsPlannerCopilotClient extends PlannerCopilotClient {
   final Future<Map<String, dynamic>> Function(Map<String, dynamic> payload)?
       _callableInvoker;
 
+  final http.Client? _httpClient;
+
   FirebaseFunctionsPlannerCopilotClient({
     this.region = 'us-central1',
     this.functionName = 'copilotoPedagogicoV1',
     Future<Map<String, dynamic>> Function(Map<String, dynamic> payload)?
         callableInvoker,
-  }) : _callableInvoker = callableInvoker;
+    http.Client? httpClient,
+  })  : _callableInvoker = callableInvoker,
+        _httpClient = httpClient;
 
   @override
   Future<CopilotTurnResponse> sendMessage({
@@ -632,21 +636,16 @@ class FirebaseFunctionsPlannerCopilotClient extends PlannerCopilotClient {
       final Map<String, dynamic> rawMap;
       final invoker = _callableInvoker;
       if (invoker != null) {
-        rawMap = await invoker(payload);
+        final raw = await invoker(payload);
+        rawMap = deepNormalizeFirebaseJson(raw) as Map<String, dynamic>;
       } else {
-        final callable = FirebaseFunctions.instanceFor(region: region)
-            .httpsCallable(functionName);
-        final res = await callable.call<dynamic>(payload);
-        if (res.data is Map) {
-          rawMap = Map<String, dynamic>.from(res.data as Map);
-        } else {
-          throw const PlannerV2EngineException(
-            code: 'INVALID_RESPONSE',
-            userMessage:
-                'El copiloto remoto devolvió una respuesta inesperada. Tu borrador sigue intacto.',
-            retryable: true,
-          );
-        }
+        rawMap = await callFirebaseCallableTransport(
+          region: region,
+          functionName: functionName,
+          payload: payload,
+          timeout: const Duration(seconds: 90),
+          httpClient: _httpClient,
+        );
       }
       return HttpLocalPlannerCopilotClient._parseOkTurnResponse(
         rawMap,

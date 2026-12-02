@@ -1,10 +1,116 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import '../models/class_plan_models.dart';
 import '../models/copilot_models.dart';
 import 'class_plan_editor_operations.dart';
 
-/// Calcula una firma determinista del borrador abierto para evitar que
-/// una propuesta antigua del copiloto sobrescriba ediciones manuales posteriores.
+const _sha256K = <int>[
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
+  0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+  0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+  0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+  0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+  0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+  0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+  0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+  0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+int _rotr32(int x, int n) {
+  final u = x & 0xFFFFFFFF;
+  return ((u >>> n) | (u << (32 - n))) & 0xFFFFFFFF;
+}
+
+/// SHA-256 puro en Dart compatible con Dart VM y Dart2JS Web (32-bit safe).
+String _sha256Hex16(List<int> inputBytes) {
+  final bitLen = inputBytes.length * 8;
+  final padLen = ((inputBytes.length + 9 + 63) ~/ 64) * 64;
+  final padded = Uint8List(padLen);
+  padded.setAll(0, inputBytes);
+  padded[inputBytes.length] = 0x80;
+  final hiLen = bitLen ~/ 0x100000000;
+  final loLen = bitLen & 0xFFFFFFFF;
+  padded[padLen - 8] = (hiLen >>> 24) & 0xFF;
+  padded[padLen - 7] = (hiLen >>> 16) & 0xFF;
+  padded[padLen - 6] = (hiLen >>> 8) & 0xFF;
+  padded[padLen - 5] = hiLen & 0xFF;
+  padded[padLen - 4] = (loLen >>> 24) & 0xFF;
+  padded[padLen - 3] = (loLen >>> 16) & 0xFF;
+  padded[padLen - 2] = (loLen >>> 8) & 0xFF;
+  padded[padLen - 1] = loLen & 0xFF;
+
+  var h0 = 0x6a09e667;
+  var h1 = 0xbb67ae85;
+  var h2 = 0x3c6ef372;
+  var h3 = 0xa54ff53a;
+  var h4 = 0x510e527f;
+  var h5 = 0x9b05688c;
+  var h6 = 0x1f83d9ab;
+  var h7 = 0x5be0cd19;
+
+  final w = Uint32List(64);
+  for (var offset = 0; offset < padLen; offset += 64) {
+    for (var i = 0; i < 16; i++) {
+      final j = offset + i * 4;
+      w[i] = ((padded[j] << 24) |
+              (padded[j + 1] << 16) |
+              (padded[j + 2] << 8) |
+              padded[j + 3]) &
+          0xFFFFFFFF;
+    }
+    for (var i = 16; i < 64; i++) {
+      final w15 = w[i - 15];
+      final w2 = w[i - 2];
+      final s0 = _rotr32(w15, 7) ^ _rotr32(w15, 18) ^ ((w15 & 0xFFFFFFFF) >>> 3);
+      final s1 = _rotr32(w2, 17) ^ _rotr32(w2, 19) ^ ((w2 & 0xFFFFFFFF) >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & 0xFFFFFFFF;
+    }
+
+    var a = h0;
+    var b = h1;
+    var c = h2;
+    var d = h3;
+    var e = h4;
+    var f = h5;
+    var g = h6;
+    var h = h7;
+
+    for (var i = 0; i < 64; i++) {
+      final S1 = _rotr32(e, 6) ^ _rotr32(e, 11) ^ _rotr32(e, 25);
+      final ch = (e & f) ^ ((~e & 0xFFFFFFFF) & g);
+      final temp1 = (h + S1 + ch + _sha256K[i] + w[i]) & 0xFFFFFFFF;
+      final S0 = _rotr32(a, 2) ^ _rotr32(a, 13) ^ _rotr32(a, 22);
+      final maj = (a & b) ^ (a & c) ^ (b & c);
+      final temp2 = (S0 + maj) & 0xFFFFFFFF;
+
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) & 0xFFFFFFFF;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) & 0xFFFFFFFF;
+    }
+
+    h0 = (h0 + a) & 0xFFFFFFFF;
+    h1 = (h1 + b) & 0xFFFFFFFF;
+    h2 = (h2 + c) & 0xFFFFFFFF;
+    h3 = (h3 + d) & 0xFFFFFFFF;
+    h4 = (h4 + e) & 0xFFFFFFFF;
+    h5 = (h5 + f) & 0xFFFFFFFF;
+    h6 = (h6 + g) & 0xFFFFFFFF;
+    h7 = (h7 + h) & 0xFFFFFFFF;
+  }
+
+  return '${h0.toRadixString(16).padLeft(8, '0')}'
+      '${h1.toRadixString(16).padLeft(8, '0')}';
+}
+
+/// Calcula la firma determinista SHA-256 (16 hex) del borrador abierto, alineada
+/// campo por campo con `computeDraftVersionHash` en `functions/planner_v2/copilot_schema.js`.
 String computeDraftVersion(ClassPlanModel plan) {
   final canonical = {
     'titulo': plan.titulo.trim(),
@@ -26,6 +132,7 @@ String computeDraftVersion(ClassPlanModel plan) {
               {
                 'exercise_id': e.exerciseId,
                 'nombre': e.nombre.trim(),
+                'tipo_actividad': '',
                 'detalle': e.detalle.trim(),
                 'duracion_min': e.duracionMin ?? 0,
                 'organizacion': (e.organizacion ?? '').trim(),
@@ -49,24 +156,7 @@ String computeDraftVersion(ClassPlanModel plan) {
     ],
   };
 
-  final bytes = utf8.encode(jsonEncode(canonical));
-  // Hash determinista 4x32-bit compatible con Dart VM y Dart2JS Web (<= 32 bits).
-  const mask32 = 0xFFFFFFFF;
-  var h1 = 0x811c9dc5;
-  var h2 = 0x9e3779b9;
-  var h3 = 0x85ebca6b;
-  var h4 = 0xc2b2ae35;
-  for (var i = 0; i < bytes.length; i++) {
-    final b = bytes[i];
-    h1 = ((h1 ^ b) * 0x01000193) & mask32;
-    h2 = ((h2 ^ ((b + i) & 0xFF)) * 0x01000193) & mask32;
-    h3 = ((h3 ^ ((b * 3 + i) & 0xFF)) * 0x01000193) & mask32;
-    h4 = ((h4 ^ ((b + i * 7) & 0xFF)) * 0x01000193) & mask32;
-  }
-  return '${h1.toRadixString(16).padLeft(8, '0')}'
-      '${h2.toRadixString(16).padLeft(8, '0')}'
-      '${h3.toRadixString(16).padLeft(8, '0')}'
-      '${h4.toRadixString(16).padLeft(8, '0')}';
+  return _sha256Hex16(utf8.encode(jsonEncode(canonical)));
 }
 
 /// Aplica propuestas validadas del Copiloto de forma estrictamente inmutable,

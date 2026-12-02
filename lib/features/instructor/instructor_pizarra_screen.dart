@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../core/config/ginga_environment.dart';
 import '../../core/services/curriculum_repository.dart';
 import '../../core/theme/ginga_theme.dart';
 import '../../core/widgets/video_player_modal.dart';
@@ -385,17 +386,31 @@ class InstructorPizarraScreen extends StatefulWidget {
 
 class _InstructorPizarraScreenState extends State<InstructorPizarraScreen> {
   late PlannerDataSource _effectiveDataSource;
+  PlannerV2EngineClient? _effectiveEngineClient;
+  PlannerCopilotClient? _effectiveCopilotClient;
   int _refreshNonce = 0;
 
   bool get _isIsolatedDataSource => widget.dataSource != null;
   String? get _uid =>
       _isIsolatedDataSource ? null : FirebaseAuth.instance.currentUser?.uid;
 
+  void _resolveClients() {
+    _effectiveEngineClient = widget.engineClient ??
+        (!_isIsolatedDataSource && GingaEnvironment.enableRemotePlannerV2
+            ? FirebaseFunctionsPlannerV2Client()
+            : null);
+    _effectiveCopilotClient = widget.copilotClient ??
+        (!_isIsolatedDataSource && GingaEnvironment.enableRemotePlannerV2
+            ? FirebaseFunctionsPlannerCopilotClient()
+            : null);
+  }
+
   @override
   void initState() {
     super.initState();
     _effectiveDataSource = widget.dataSource ??
         FirestorePlannerDataSource(instructorUid: _uid);
+    _resolveClients();
   }
 
   @override
@@ -404,6 +419,11 @@ class _InstructorPizarraScreenState extends State<InstructorPizarraScreen> {
     if (oldWidget.dataSource != widget.dataSource) {
       _effectiveDataSource = widget.dataSource ??
           FirestorePlannerDataSource(instructorUid: _uid);
+    }
+    if (oldWidget.engineClient != widget.engineClient ||
+        oldWidget.copilotClient != widget.copilotClient ||
+        oldWidget.dataSource != widget.dataSource) {
+      _resolveClients();
     }
   }
 
@@ -414,8 +434,8 @@ class _InstructorPizarraScreenState extends State<InstructorPizarraScreen> {
       key: ValueKey('planner_hub_$_refreshNonce'),
       dataSource: _effectiveDataSource,
       curriculumRepository: widget.curriculumRepository,
-      engineClient: widget.engineClient,
-      copilotClient: widget.copilotClient,
+      engineClient: _effectiveEngineClient,
+      copilotClient: _effectiveCopilotClient,
       initialTab: widget.initialTab,
       initialCreationMode: widget.initialCreationMode,
       initialGroupIdForCreation: widget.initialGroupIdForCreation,
