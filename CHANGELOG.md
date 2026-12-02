@@ -9,6 +9,17 @@ Las entradas se clasifican rigurosamente según su estado de despliegue:
 
 ---
 
+## [PED-06R-A-CLOSURE] — 2026-12-02
+### [AUDITORÍA REMOTA `PED-06R-A` CERRADA · `AGENTS.md` VERSIONADO PARA ANTIGRAVITY Y CODEX · PRIORIZACIÓN DE `PED-07` · `0` CÓDIGO PRODUCTIVO MODIFICADO]
+- **Auditoría de Continuidad y Viabilidad Remota (`PED-06R-A`):**
+  - Verificado alineamiento 100% entre repositorio local (`/Users/jumper/ginga_app`), GitHub `origin` (`124f390`) y ausencia de implementaciones externas posteriores.
+  - Documentadas capacidades y brechas entre Antigravity Remote Agents, Remote Control, Codex Cloud y GitHub Actions (`Flutter 3.41.4`, `Node 22`, `OpenJDK 21`), vigencias de `docs/DEPLOYMENT_AND_CICD.md` y riesgos de permisos/cuotas.
+- **Estandarización Multiagente Versionada:**
+  - Actualizado y versionado [AGENTS.md](file:///Users/jumper/ginga_app/AGENTS.md) eliminando rutas absolutas personales de macOS, incorporando reglas compartidas para **Antigravity 2.0** y **Codex**, aislamiento por ramas/worktrees, actualización de comandos CI actuales y regla de no-invención de datos desconocidos.
+  - Actualizados [HANDOFF.md](file:///Users/jumper/ginga_app/HANDOFF.md), [CURRENT-STATE.md](file:///Users/jumper/ginga_app/CURRENT-STATE.md) y Decisión `37` en [DECISIONS.md](file:///Users/jumper/ginga_app/DECISIONS.md) cerrando `PED-06R-A`, aplazando `PED-06R-B` y priorizando la planificación técnica de **`PED-07`**.
+
+---
+
 ## [PED-06B-CLOSURE] — 2026-11-27
 ### [CIERRE FORMAL `PED-06B` EN `ginga-capoeira-staging` + CORRECCIONES WEB/FIRESTORE/COPILOTO + REGISTRO `PED-07` · `0` PRODUCCIÓN · `0` OPENAI PAGADO]
 - **Correcciones de Integración Staging Web, Reglas y Caché:**

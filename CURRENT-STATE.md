@@ -1,13 +1,13 @@
 # Estado Actual del Proyecto GINGA (CURRENT-STATE)
 
 > **Documento Maestro de Estado y Arquitectura**  
-> **Última Actualización:** 2026-11-27  
+> **Última Actualización:** 2026-12-02  
 > **Rama Actual:** `feat/ped03-biblioteca-curricular` (base `main` `fd891a7` intacta; sin merge ni despliegue productivo)  
-> **Commits de Respaldo PED-03 / PED-04 / PED-05 / PED-06:** `613cefe` ... · `9cc4a60` (`PED-04C3`) · `43665df` (`PED-05`) · `f38247f` (`PED-06A`) · `a82f152` (`PED-06B-PREP`) · `a807452` (`PED-06B-LIVE`) · cierre formal `PED-06B` sobre `feat/ped03-biblioteca-curricular`
-> **CI GitHub Actions (`feat/ped03-biblioteca-curricular`):** ✅ `a807452` en `success` + verificación CI del commit de cierre `PED-06B`; pipeline [.github/workflows/ci.yml](file:///Users/jumper/ginga_app/.github/workflows/ci.yml) incluye `99` tests Flutter, `test_p1a_runtime_guard.js` (`27/27`), `test_qa_regressions.js` (`33/33`) y `6/6` suites en Firestore Emulator (`demo-ginga-test`)
+> **Commits de Respaldo PED-03 / PED-04 / PED-05 / PED-06:** `613cefe` ... · `9cc4a60` (`PED-04C3`) · `43665df` (`PED-05`) · `f38247f` (`PED-06A`) · `a82f152` (`PED-06B-PREP`) · `a807452` (`PED-06B-LIVE`) · `124f390` (`PED-06B-CLOSURE`) · cierre `PED-06R-A` y `AGENTS.md` multiagente
+> **CI GitHub Actions (`feat/ped03-biblioteca-curricular`):** ✅ `124f390` (`46884444099`) en `success` + verificación CI del commit actual; pipeline [.github/workflows/ci.yml](file:///Users/jumper/ginga_app/.github/workflows/ci.yml) incluye `99` tests Flutter, `test_p1a_runtime_guard.js` (`27/27`), `test_qa_regressions.js` (`33/33`) y `6/6` suites en Firestore Emulator (`demo-ginga-test`)
 > **Staging Vivo (`ginga-capoeira-staging`, `capoeirafiuapp@gmail.com`):** ✅ **`https://ginga-capoeira-staging.web.app`** operativo (`Cache-Control: no-cache` en `main.dart.js`/`flutter_bootstrap.js`) · Firestore `us-central1` (`allow get` con soporte `tx.get` inicial) · Auth Email/Password + Custom Claims (`prof_staging` intacto; cuenta QA temporal eliminada) · 3 Functions selectivas (`generarPlanClaseV2`, `copilotoPedagogicoV1`, `onNotificationCreated`, `maxInstances: 2`, IA simulada) · Presupuesto alerta `PEN 18` (~USD 5, `50%/90%/100%`) aislado
 > **Producción Intacta:** `whatsappWebhook v69` (Cloud Functions Gen 1, Node.js 22), web `https://www.gingaperu.com`, proyecto `capoeirafiu-ea8ljo`
-> **Estado Actual:** **PED-06B CERRADO FORMALMENTE (`99/99` FLUTTER + EMULATOR JAVA 21 + VALIDACIÓN MANUAL COMPUTADORA/TABLET + 7 ESCENARIOS WEB STAGING + CI) · ROADMAP ACTUALIZADO (`PED-06R` -> `PED-07` -> IA REAL STAGING -> `PED-06C`) · SIN CAMBIOS EN PRODUCCIÓN NI `main`**
+> **Estado Actual:** **PED-06B Y PED-06R-A CERRADOS · `AGENTS.md` VERSIONADO PARA ANTIGRAVITY Y CODEX · `PED-06R-B` APLAZADO · SIGUIENTE PRIORIDAD FUNCIONAL: `PED-07` (PLAN TÉCNICO PENDIENTE DE APROBACIÓN) · SIN CAMBIOS EN PRODUCCIÓN NI `main`**
 
 ---
 
@@ -615,7 +615,7 @@ flowchart TD
   - *Manual (computadora + tablet, cuenta `prof_staging`):* creación rápida, generación simulada, copiloto y aplicación de cambios, guardado/reapertura, ejecución en vivo y temporizador, recuperación tras recarga, cierre, historial y continuidad pedagógica.
   - *Autónoma en navegador web (`https://ginga-capoeira-staging.web.app`, cuenta QA temporal posteriormente eliminada):* Creación avanzada adultos (`Adultos M/J 19:30`), 6ª corda (`Corda Laranja e Amarelo`) + movimientos Biblioteca FIU (`Ponteira pulada`, `Açoite`), recursos de Pizarra (`idea_staging_01`, sin marcar como usados), generación simulada con 3 orígenes en Firestore, creación/edición manual persistente tras `reload` y responsive en `1440x900`, `1024x768` y `768x1024`.
   - *Incidencias documentadas aceptadas para `PED-07`:* pérdida de configuración del formulario avanzado al salir al Hub, cambiar pestaña o recargar navegador sin guardar (`7b`/`7c`); recorte menor en pestaña `"Secuencias y Cronograma"` de Biblioteca FIU; ausencia de `SnackBar` tras auto-navegación del Editor al Hub al guardar manualmente.
-- **Siguiente Roadmap Oficial:** `PED-06B` (cerrado) -> `PED-06R` (Remote Agents desde GitHub sin Mac) -> **`PED-07` (Simplificación de la experiencia pedagógica, < 30s de interacción docente sin contar procesamiento IA, modo rápido contextual + escritura libre + auto-respaldo de borradores)** -> Validación de IA real en staging -> `PED-06C` (producción).
+- **Siguiente Roadmap Oficial (`PED-06R-A` cerrado / `AGENTS.md` versionado):** `PED-06B` (cerrado) -> `PED-06R-A` (cerrado; `PED-06R-B` aplazado) -> **`PED-07` (Siguiente prioridad funcional: simplificación y automatización `< 30 s`, detección de próxima clase, generación en 1 clic, escritura libre, auto-recuperación de borradores, modo avanzado opcional)** -> `PED-06R-B` / Validación de IA real en staging -> `PED-06C` (producción).
 
 ---
 

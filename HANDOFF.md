@@ -2,12 +2,21 @@
 
 > **Propósito:** Permite a cualquier agente, chat o desarrollador retomar el trabajo en GINGA de inmediato, con contexto 100% verificado y sin depender del historial de conversación.
 
+## Estado de Última Sesión (Continuidad Multiagente Antigravity / Codex)
+- **Último agente ejecutor:** Antigravity 2.0 (cierre `PED-06R-A` + actualización multiagente `AGENTS.md`).
+- **Repositorio y rama activa:** `jumpercusco-ux/ginga-app` → `feat/ped03-biblioteca-curricular` (base previa `124f390`).
+- **Staging operativo:** `https://ginga-capoeira-staging.web.app` (`ginga-capoeira-staging`, modo simulado, cuenta `prof_staging@ginga.test`).
+- **Producción (`capoeirafiu-ea8ljo` / `main`):** Intacta (`fd891a7`).
+- **Estado de trabajo:** `PED-06R-A` cerrado y `AGENTS.md` versionado para Antigravity y Codex; `PED-06R-B` aplazado temporalmente. **Cero código productivo modificado en esta transición.**
+- **Siguiente paso autorizado:** Revisión y aprobación humana del plan técnico de **`PED-07`** (no implementar ni modificar producción hasta aprobación expresa).
+
 ---
 
 ## 1. Estado Inmediato del Proyecto
 
-- **Proyecto:** `/Users/jumper/ginga_app`
 - **Rama Activa:** `feat/ped03-biblioteca-curricular` (derivada de `main` `fd891a7` / `v1.0.0-feedback-v1`; `main` permanece intacta sin merge).
+- **Frente Recién Cerrado (`PED-06R-A` — Auditoría Remota y Estandarización Multiagente):**
+  - Verificada la sincronización local ↔ GitHub (`124f390`), auditados [AGENTS.md](file:///Users/jumper/ginga_app/AGENTS.md) y [DEPLOYMENT_AND_CICD.md](file:///Users/jumper/ginga_app/docs/DEPLOYMENT_AND_CICD.md), documentadas capacidades reales de Antigravity Remote Agents vs. Remote Control vs. Codex Cloud y brechas Linux (`Flutter 3.41.4`, `Node 22`, `OpenJDK 21`), y versionado [AGENTS.md](file:///Users/jumper/ginga_app/AGENTS.md) sin rutas locales absolutas ni secretos para interoperabilidad Antigravity ↔ Codex. **Se aplaza `PED-06R-B` para priorizar `PED-07`.**
 - **Frente Recién Cerrado (`PED-06B` CERRADO FORMALMENTE EN `ginga-capoeira-staging` · STAGING OPERATIVO):**
   - **`PED-06B` — Staging Provisionado, Corregido y Validado Multidispositivo (`ginga-capoeira-staging`, `113866371476`):**
     - **URL HTTPS pública e independiente de Mac:** **`https://ginga-capoeira-staging.web.app`** (`App ID: 1:113866371476:web:239b2c3296e1e19af65f81`), compilada con `--dart-define` vía [ginga_environment.dart](file:///Users/jumper/ginga_app/lib/core/config/ginga_environment.dart) manteniendo intacto [lib/firebase_options.dart](file:///Users/jumper/ginga_app/lib/firebase_options.dart) y sin ninguna referencia a `capoeirafiu-ea8ljo`.
@@ -134,15 +143,14 @@ node real_agent_harness/test_qa_regressions.js
 
 ## 4. Qué Sigue Exactamente (Orden Oficial de Fases)
 
-1. **`PED-06B` (CERRADA):** Staging (`https://ginga-capoeira-staging.web.app`) operativo para pruebas multidispositivo con `prof_staging@ginga.test` en modo simulado.
-2. **`PED-06R` (Siguiente etapa por autorizar):** Habilitación y validación de **Remote Agents** desde GitHub, eliminando la dependencia de la Mac local.
-3. **`PED-07` — Simplificación de la experiencia pedagógica (preferentemente mediante entorno remoto):**
-   - Decisión de producto aprobada tras pruebas reales: reducir la interacción habitual del profesor a **menos de 30 segundos** (excluyendo procesamiento IA), evitando trasladarle la complejidad del motor pedagógico.
-   - Requisitos registrados en [DECISIONS.md](file:///Users/jumper/ginga_app/DECISIONS.md#L353-L386): generación automática de la próxima clase según calendario, grupo, duración habitual, historial y continuidad; instrucciones libres opcionales (y generación sin instrucciones cuando haya contexto suficiente); modo de escritura libre de movimientos y actividades organizable manualmente o con IA; planificación avanzada preservada como opción secundaria; conservación de motor V2, copiloto, Biblioteca FIU, Pizarra, persistencia y seguridad; solución de la pérdida de formularios sin guardar; cero invención de datos de grupo, materiales, espacio o niveles desconocidos.
-4. **Validación de IA real en staging:** Ejecución acotada controlada en `ginga-capoeira-staging` antes de producción.
+1. **`PED-06B` (CERRADA):** Staging (`https://ginga-capoeira-staging.web.app`) operativo para pruebas multidispositivo con `prof_staging@ginga.test` en modo simulado (`124f390`).
+2. **`PED-06R-A` (CERRADA):** Auditoría de viabilidad remota completada y [AGENTS.md](file:///Users/jumper/ginga_app/AGENTS.md) versionado para compatibilidad operativa Antigravity 2.0 ↔ Codex. **`PED-06R-B` (habilitación efectiva de Remote Agents / Codex Cloud) queda aplazada temporalmente.**
+3. **`PED-07` — Simplificación y automatización de la experiencia del planificador (SIGUIENTE PRIORIDAD FUNCIONAL — plan técnico pendiente de aprobación):**
+   - Objetivo: reducir la interacción habitual del docente a **menos de 30 segundos** (excluyendo tiempo de procesamiento IA), detectando automáticamente la próxima clase, recuperando contexto y continuidad grupal, generando con un clic, admitiendo instrucciones opcionales en lenguaje natural y creación manual libre sin formularios innecesarios, con recuperación automática de borradores y modo avanzado opcional, preservando Motor V2, Copiloto, Biblioteca FIU, Pizarra e Historial ([DECISIONS.md](file:///Users/jumper/ginga_app/DECISIONS.md#L353-L397)).
+4. **Retomar `PED-06R-B` + Validación de IA real en staging:** Ejecución acotada controlada en `ginga-capoeira-staging` antes de producción.
 5. **`PED-06C`:** Preparación y despliegue controlado a producción (`capoeirafiu-ea8ljo`).
 
-> **Regla de contención:** No iniciar `PED-06R`, `PED-07`, IA real en staging, `PED-06C`, despliegues a `capoeirafiu-ea8ljo`, ni cambios en `main` sin autorización expresa.
+> **Regla de contención:** No implementar `PED-07`, no iniciar `PED-06R-B`, IA real en staging, `PED-06C`, despliegues a `capoeirafiu-ea8ljo`, ni cambios en `main` sin autorización expresa.
 
 ---
 

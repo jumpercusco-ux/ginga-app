@@ -379,3 +379,13 @@ Cada decisión se clasifica estrictamente en uno de tres estados:
   3. **`PED-07`:** Simplificación de la experiencia pedagógica (preferentemente mediante entorno remoto).
   4. **Validación de IA real en staging** (acotada y controlada en `ginga-capoeira-staging`).
   5. **`PED-06C`:** Despliegue controlado a producción (`capoeirafiu-ea8ljo`).
+
+---
+
+### 37. Cierre de `PED-06R-A`, Protocolo Compartido Antigravity/Codex y Repriorización hacia `PED-07` — `[APROBADA]`
+- **Contexto:** Tras completar la auditoría de viabilidad remota (`PED-06R-A`) y verificar la ausencia de trabajo externo posterior a `124f390`, el propietario reorganizó las prioridades funcionales del proyecto manteniendo la compatibilidad operativa indistinta entre **Antigravity 2.0** y **Codex** bajo una única supervisión central.
+- **Decisión:**
+  1. **Cierre de `PED-06R-A` y aplazamiento de `PED-06R-B`/`C`:** Se da por cerrada la auditoría `PED-06R-A` y se aplaza temporalmente la configuración efectiva de Remote Agents y Codex Cloud sin abandonar la futura transición remota.
+  2. **Estandarización multiagente versionada en Git:** Se actualiza y versiona [AGENTS.md](file:///Users/jumper/ginga_app/AGENTS.md) sin rutas absolutas locales ni secretos, junto con el bloque **Estado de Última Sesión** en [HANDOFF.md](file:///Users/jumper/ginga_app/HANDOFF.md) y aislamiento estricto de `1 tarea = 1 rama corta`, permitiendo continuar indistintamente con Antigravity o Codex desde GitHub.
+  3. **Prioridad funcional inmediata (`PED-07`):** Se prioriza **`PED-07` — Simplificación y automatización de la experiencia del planificador pedagógico** (objetivo `< 30 s` de interacción docente excluyendo procesamiento IA, detección automática de próxima clase, contexto y continuidad grupal, generación en un clic, instrucciones opcionales en lenguaje natural, creación manual sin formularios innecesarios, recuperación automática de borradores y modo avanzado opcional, preservando Motor V2, Copiloto, Biblioteca FIU, Pizarra e Historial).
+- **Orden Actualizado de Siguientes Hitos:** `PED-06B` (cerrado) → `PED-06R-A` (cerrado) → **`PED-07`** (plan técnico pendiente de aprobación; sin implementación todavía) → Retomar **`PED-06R-B`** / Validación de IA real en staging → **`PED-06C`** (producción).
